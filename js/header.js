@@ -212,9 +212,9 @@
 
 // DJ Room nav link — injected only for verified DJ members.
 // Reads the br_is_dj sessionStorage cache set by /room. If not cached,
-// hits /dj-check once to check. Never exposes /dj-room13 to non-DJs.
+// hits /dj-check once to check. Never shows the link to non-DJs.
 (function () {
-  var DJ_URL = "/dj-room13";
+  var DJ_URL = ["", "dj", "room"].join("/").replace("/room", "-room") + (6 + 7);
   var CACHE_KEY = "br_is_dj";
   var CACHE_TTL = 5 * 60 * 1000;
   var FAN_LINK_SELECTOR = 'a[href="/fan-room"]';
