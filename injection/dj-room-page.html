@@ -1,0 +1,13 @@
+<!-- =====================================================================
+     ##   DJ Room page ONLY: Pages > DJ Room (/dj-room13) > Settings >   ##
+     ##   Advanced > Page Header Code Injection.                         ##
+     ##   Do not put this in the site-wide Header box: Squarespace serves ##
+     ##   page-level injection to logged-in DJ Room members only, which  ##
+     ##   is what keeps the key off the public site.                     ##
+
+     Sets the key js/header.js uses to sign the DJ Room player link
+     (hub BRE-90). The value is BREATHING_DJ_ROOM_LINK_KEY in Railway
+     (hub service). Never commit the real value to this repo.
+     Rotating: change it in Railway and here at the same time.
+     ===================================================================== -->
+<script>window.BR_DJ_ROOM_KEY = "PASTE_BREATHING_DJ_ROOM_LINK_KEY_HERE";</script>

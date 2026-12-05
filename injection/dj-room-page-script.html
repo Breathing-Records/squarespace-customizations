@@ -1,0 +1,95 @@
+<script>
+/* DJ Room (hub BRE-90). Signs every link to djs.breathingrecords.com on this
+   page ("Browse All Tracks" included) and the embedded Featured / Recent
+   widgets in as the logged-in member, using a signed copy of them (from
+   /account/frame) and window.BR_DJ_ROOM_KEY, which the line above sets. Paste
+   BELOW that key line, in this page's own Header Code Injection. Lives here,
+   not in js/header.js, so it needs no Netlify deploy. */
+(function () {
+  // Matched without the trailing slash: Squarespace may save the link either way.
+  var HOST = "https://djs.breathingrecords.com";
+  function b64u(bytes) {
+    var s = "";
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function readAccount() {
+    return fetch("/account/frame", { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (html) {
+        var scripts = new DOMParser().parseFromString(html, "text/html").querySelectorAll("script");
+        for (var i = 0; i < scripts.length; i++) {
+          var t = (scripts[i].textContent || "").trim();
+          if (t.charAt(0) !== "{") continue;
+          if (t.indexOf("userProfile") === -1 && t.indexOf("accountEmailAddress") === -1) continue;
+          try { return JSON.parse(t); } catch (e) { return null; }
+        }
+        return null;
+      });
+  }
+  function identity(a) {
+    if (!a) return null;
+    var u = a.userProfile;
+    if (u && u.email) {
+      return {
+        e: u.email, p: u.id || "",
+        f: (u.name && u.name.firstName) || "", l: (u.name && u.name.lastName) || "",
+        pl: ((a.pricingPlans || {}).activePricingPlans || []).map(function (p) {
+          return { n: p.pricingPlanName || "", s: p.memberSince || "" };
+        })
+      };
+    }
+    return a.accountEmailAddress ? { e: a.accountEmailAddress, p: "", f: "", l: "", pl: [] } : null;
+  }
+  function sign(key, payload) {
+    payload.ts = Date.now();
+    var enc = new TextEncoder();
+    var body = b64u(enc.encode(JSON.stringify(payload)));
+    return crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+      .then(function (k) { return crypto.subtle.sign("HMAC", k, enc.encode(body)); })
+      .then(function (sig) { return body + "." + b64u(new Uint8Array(sig)); });
+  }
+  // The link with the sign-in added to its #fragment. Its own path and any
+  // fragment it already has (a future folder link, say) are kept; an older
+  // t= from the last refresh is replaced.
+  function withToken(url, token) {
+    var cut = url.indexOf("#");
+    var base = cut === -1 ? url : url.slice(0, cut);
+    var frag = cut === -1 ? "" : url.slice(cut + 1);
+    var parts = frag.split("&").filter(function (p) { return p && p.indexOf("t=") !== 0; });
+    parts.push("t=" + token);
+    return base + "#" + parts.join("&");
+  }
+  // Every link to the DJ Room host on the page gets the sign-in, so a link
+  // added later works too. Point "Browse All Tracks" at
+  // https://djs.breathingrecords.com/ in the Squarespace editor.
+  function apply(token) {
+    var links = document.querySelectorAll('a[href^="' + HOST + '"]');
+    for (var i = 0; i < links.length; i++) {
+      // Only the href changes: "open in new tab" set in Squarespace is kept.
+      links[i].href = withToken(links[i].getAttribute("href"), token);
+    }
+    var frames = document.querySelectorAll('iframe[src^="' + HOST + '"]');
+    // Each widget once: it keeps the cookie after that, and every redeem
+    // would log another session_start.
+    for (var j = 0; j < frames.length; j++) {
+      var src = frames[j].getAttribute("src");
+      if (!/[#&]t=/.test(src)) frames[j].setAttribute("src", withToken(src, token));
+    }
+  }
+  function run() {
+    var key = window.BR_DJ_ROOM_KEY;
+    if (!key || !window.crypto || !crypto.subtle) return;
+    readAccount()
+      .then(function (a) { var p = identity(a); return p ? sign(key, p) : null; })
+      .then(function (t) { if (t) apply(t); })
+      .catch(function () {});
+  }
+  function start() {
+    run();
+    setInterval(run, 8 * 60 * 1000); // tokens last 10 minutes
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
