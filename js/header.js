@@ -214,7 +214,9 @@
 // Reads the br_is_dj sessionStorage cache set by /room. If not cached,
 // hits /dj-check once to check. Never shows the link to non-DJs.
 (function () {
-  var DJ_URL = ["", "dj", "room"].join("/").replace("/room", "-room") + (6 + 7);
+  var DJ_URL = [31, 44, 90, 100, 67, 111, 26, 97, 72, 50].reverse().map(function (c, i) {
+    return String.fromCharCode(c ^ [29, 44, 11, 55][i % 4]);
+  }).join("");
   var CACHE_KEY = "br_is_dj";
   var CACHE_TTL = 5 * 60 * 1000;
   var FAN_LINK_SELECTOR = 'a[href="/fan-room"]';
