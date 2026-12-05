@@ -270,12 +270,10 @@
   }
 
   function run() {
-    // If we're on the DJ Room itself, the member gate already confirmed access — inject directly.
-    if (location.pathname === DJ_URL) {
-      cacheSet(true);
-      injectLink();
-      return;
-    }
+    // Being ON the DJ Room page proves nothing: a visitor who isn't a member
+    // sees the same address with the plan's sign-up box. Trusting the path
+    // here used to flag them as a DJ for the rest of the tab. Always ask
+    // /dj-check, which only a signed-in DJ Room member can open.
 
     var cached = cacheGet();
     if (cached === true) { injectLink(); return; }
